@@ -19,7 +19,7 @@ import (
 )
 
 func main() {
-	addr := flag.String("addr", ":8080", "address to listen on")
+	addr := flag.String("addr", ":3003", "address to listen on")
 	configDir := flag.String("config", "config", "folder with game.json and unlocks.json")
 	savePath := flag.String("save", "data/save.json", "save file")
 	daySeconds := flag.Float64("day-seconds", 0, "override the length of a day, for testing")

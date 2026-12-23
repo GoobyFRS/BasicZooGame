@@ -9,7 +9,7 @@ A browser game where a child pretends to work as a zoo owner. She types nonsense
 Milestones 1 to 3 are built, using emoji for pictures. Milestone 4 is not started.
 
 ```
-go run .                     # then open http://localhost:8080
+go run .                     # then open http://localhost:3003
 go run . -day-seconds 20     # short days, for testing
 go test ./...
 ```
