@@ -1,0 +1,50 @@
+[
+  {
+    "id": "monkeys", "name": "Monkeys", "icon": "🐵", "type": "zone",
+    "level": 0, "price": 0, "starter": true,
+    "effects": { "appeal": 10 },
+    "breakdowns": ["The monkeys hid the keys!", "The monkey swing is stuck!"]
+  },
+  {
+    "id": "penguins", "name": "Penguins", "icon": "🐧", "type": "zone",
+    "level": 0, "price": 0, "starter": true,
+    "effects": { "appeal": 10 },
+    "breakdowns": ["The penguin gate is stuck!", "The penguin pool is too warm!"]
+  },
+  {
+    "id": "elephants", "name": "Elephants", "icon": "🐘", "type": "zone",
+    "level": 2, "price": 300, "starter": false,
+    "effects": { "appeal": 10 },
+    "breakdowns": ["The elephant bath is leaking!", "An elephant sat on the fence!"]
+  },
+  {
+    "id": "gift_shop", "name": "Gift Shop", "icon": "🎁", "type": "shop",
+    "level": 4, "price": 600, "starter": false,
+    "effects": { "money_per_guest": 1 },
+    "breakdowns": ["The cash register is stuck!"]
+  },
+  {
+    "id": "tigers", "name": "Tigers", "icon": "🐯", "type": "zone",
+    "level": 7, "price": 1000, "starter": false,
+    "effects": { "appeal": 15 },
+    "breakdowns": ["The tiger lost its ball!", "The tiger door is squeaky!"]
+  },
+  {
+    "id": "snack_cart", "name": "Snack Cart", "icon": "🍿", "type": "shop",
+    "level": 10, "price": 1500, "starter": false,
+    "effects": { "money_per_guest": 2 },
+    "breakdowns": ["The popcorn machine is overflowing!"]
+  },
+  {
+    "id": "pandas", "name": "Pandas", "icon": "🐼", "type": "zone",
+    "level": 15, "price": 2500, "starter": false,
+    "effects": { "appeal": 25 },
+    "breakdowns": ["The pandas ran out of bamboo!"]
+  },
+  {
+    "id": "dolphins", "name": "Dolphins", "icon": "🐬", "type": "zone",
+    "level": 25, "price": 5000, "starter": false,
+    "effects": { "appeal": 40 },
+    "breakdowns": ["The dolphin hoop fell down!"]
+  }
+]

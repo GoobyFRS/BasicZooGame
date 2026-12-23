@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ZOO</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="sign">ZOO</header>
+
+  <main id="desktop">
+    <section class="window" id="zoo-window">
+      <h2 class="title"><span aria-hidden="true">🐾</span> <span class="words">My Zoo</span></h2>
+      <div id="zoo"></div>
+    </section>
+
+    <section class="window" id="doc-window">
+      <h2 class="title"><span aria-hidden="true">📝</span> <span class="words">Report</span></h2>
+      <div id="ruler" aria-hidden="true"></div>
+      <div id="page"><span id="caret"></span></div>
+      <div id="payout-row" aria-hidden="true">
+        <span class="icon">📝</span><div class="bar" id="payout-bar"></div><span class="icon">💰</span>
+      </div>
+    </section>
+
+    <section class="window" id="shop-window">
+      <h2 class="title"><span aria-hidden="true">🛒</span> <span class="words">Shop</span></h2>
+      <div id="shop"></div>
+    </section>
+  </main>
+
+  <footer id="taskbar">
+    <button id="zoo-button" class="btn" tabindex="-1" aria-label="Wave to the animals">ZOO</button>
+    <div class="well"><span class="icon" aria-hidden="true">💰</span><b id="money">0</b></div>
+    <div class="well wide"><span class="icon" aria-hidden="true">⭐</span><b id="level">0</b><div class="bar" id="xp-bar"></div></div>
+    <button id="full-button" class="btn" tabindex="-1" aria-label="Full screen">
+      <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#000" stroke-width="3" aria-hidden="true"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg>
+    </button>
+    <div class="well">
+      <span class="icon" id="weather" role="img"></span>
+      <div id="sky" aria-hidden="true"><span id="sun">🌞</span></div>
+      <span class="words" id="clock"></span>
+    </div>
+  </footer>
+
+  <div id="payout" class="party" aria-hidden="true" hidden><span class="paper">📄</span><span class="coin">💰</span><span class="coin">💰</span><span class="coin">💰</span></div>
+  <div id="sticker" class="party" aria-hidden="true" hidden><span>🌟</span><b id="sticker-level"></b></div>
+
+  <div class="cover" id="alert" hidden>
+    <div class="window dialog" role="alertdialog" aria-labelledby="alert-text">
+      <div class="title" aria-hidden="true">⚠️</div>
+      <div id="alert-icon" class="huge shake" aria-hidden="true"></div>
+      <p id="alert-text"></p>
+      <button id="fix-button" class="btn go" tabindex="-1" aria-label="Fix it">🔧</button>
+    </div>
+  </div>
+
+  <div class="cover" id="happy" aria-hidden="true" hidden>
+    <div class="window dialog"><div class="title">❤️</div><div id="happy-icon" class="huge hop"></div><div class="hearts">❤️ ❤️ ❤️</div></div>
+  </div>
+
+  <div class="cover" id="report" hidden>
+    <div class="paper-sheet" role="dialog" aria-label="Daily report">
+      <div id="stars"></div>
+      <div id="rows"></div>
+      <button id="sun-button" class="btn go" tabindex="-1" aria-label="Start the next day">🌞</button>
+    </div>
+  </div>
+
+  <div class="cover" id="asleep" role="img" aria-label="The zoo is sleeping" hidden>
+    <div class="huge" aria-hidden="true">🐼💤</div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

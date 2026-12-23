@@ -4,6 +4,18 @@
 
 A browser game where a child pretends to work as a zoo owner. She types nonsense "reports", clicks buttons, handles alerts and grows the zoo. It runs on a home server and is played over the LAN.
 
+## Running it
+
+Milestones 1 to 3 are built, using emoji for pictures. Milestone 4 is not started.
+
+```
+go run .                     # then open http://localhost:8080
+go run . -day-seconds 20     # short days, for testing
+go test ./...
+```
+
+Other flags: `-addr`, `-config`, `-save`. To start over, stop the server and move `data/save.json` away.
+
 ## Decisions
 
 | Topic | Decision | Why |
