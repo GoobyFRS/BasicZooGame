@@ -36,3 +36,4 @@ go.work.sum
 # Saved game and local build
 /data/
 /BasicZooGame
+/zoo-boss

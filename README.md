@@ -6,7 +6,7 @@ A browser game where a child pretends to work as a zoo owner. She types nonsense
 
 ## Running it
 
-Milestones 1 to 3 are built, using emoji for pictures. Milestone 4 is not started.
+Milestones 1 to 3 are built, using emoji for pictures. Milestone 4 has only its systemd service so far.
 
 ```
 go run .                     # then open http://localhost:3003
@@ -15,6 +15,32 @@ go test ./...
 ```
 
 Other flags: `-addr`, `-config`, `-save`. To start over, stop the server and move `data/save.json` away.
+
+## Running it as a service
+
+`deploy/zoo-boss.service` starts the game with a Linux server and restarts it after a crash.
+
+Build for the server, from this folder. Use `GOARCH=arm64` for a Raspberry Pi or other ARM machine:
+
+```
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o zoo-boss .
+```
+
+Copy `zoo-boss`, `config/` and `deploy/` to one folder on the server. Then, in that folder:
+
+```
+sudo mkdir -p /opt/zoo-boss
+sudo install -m 755 zoo-boss /opt/zoo-boss/
+sudo cp -r config /opt/zoo-boss/
+sudo install -m 644 deploy/zoo-boss.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now zoo-boss
+```
+
+- **Update:** repeat the steps, then run `sudo systemctl restart zoo-boss`. Copying `config/` replaces any edits made on the server.
+- **Logs:** `journalctl -u zoo-boss`
+- **Save file:** `/var/lib/zoo-boss/save.json`. It is separate from `data/save.json` on a development computer.
+- **Access:** the service only answers private network and Tailscale addresses.
 
 ## Decisions
 
@@ -187,6 +213,7 @@ internal/store/         load and save the JSON file
 internal/web/           handlers and embedded static files
 internal/web/static/    index.html, style.css, app.js
 config/                 game.json, unlocks.json
+deploy/                 systemd service for the home server
 data/save.json          created at runtime, in .gitignore
 ```
 

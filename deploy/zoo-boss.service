@@ -1,0 +1,57 @@
+# Runs Zoo Boss in the background on the home server, so the zoo opens by itself
+# whenever the server starts. Install steps are in README.md.
+
+[Unit]
+Description=Zoo Boss game server
+Documentation=https://github.com/GoobyFRS/BasicZooGame
+# Wait for the network, so the address it listens on is ready.
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+# Counts as started only once the program really runs, so a missing file is
+# reported right away.
+Type=exec
+# The save lives outside /opt/zoo-boss, so replacing the program during an update
+# can never touch her progress.
+ExecStart=/opt/zoo-boss/zoo-boss -addr :3003 -config /opt/zoo-boss/config -save /var/lib/zoo-boss/save.json
+
+# Come back after a crash, because she cannot restart it herself. The pause keeps
+# a config mistake from restarting it many times a second.
+Restart=on-failure
+RestartSec=5
+# Stopping saves the game first. The program needs at most about 5 seconds, so
+# this leaves plenty of room before systemd forces it to quit.
+TimeoutStopSec=20
+
+# Use a temporary account with no other rights, so a bug in the game cannot harm
+# the rest of the server. systemd creates /var/lib/zoo-boss and gives that account
+# access to it.
+DynamicUser=yes
+StateDirectory=zoo-boss
+StateDirectoryMode=0700
+
+# The game has no login, so only accept the home network and Tailscale
+# (100.64.0.0/10 and fd7a:115c:a1e0::/48, which is inside fc00::/7).
+IPAddressDeny=any
+IPAddressAllow=localhost link-local 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 fc00::/7
+
+# Take away everything the game does not need. DynamicUser already makes the
+# system files read-only.
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectHome=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+
+[Install]
+# Start together with the server's other normal services.
+WantedBy=multi-user.target
