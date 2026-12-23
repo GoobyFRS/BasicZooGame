@@ -1,6 +1,8 @@
 package game
 
-// View is what the browser needs to draw the screen.
+// View is what the browser needs to draw the screen. It is separate from State so
+// the save format and the screen can change without breaking each other, and so
+// the browser never has to repeat the rules to work something out.
 type View struct {
 	Phase        string     `json:"phase"`
 	Day          int        `json:"day"`
@@ -21,6 +23,8 @@ type View struct {
 	LevelsGained int        `json:"levels_gained"`
 }
 
+// ItemView is one zone or shop as the player sees it. Progress is sent as 0 to 1
+// because it is drawn as a filling bar, for a child who cannot read numbers yet.
 type ItemView struct {
 	ID      string  `json:"id"`
 	Name    string  `json:"name"`
@@ -34,35 +38,42 @@ type ItemView struct {
 	PayPart float64 `json:"pay_part"` // progress to its price, 0 to 1
 }
 
-func (g *Game) View() View {
-	s := g.State
-	level := g.Level()
-	v := View{
-		Phase: s.Phase, Day: s.Day, DayPart: min(1, s.Elapsed/g.cfg.DaySeconds),
-		Money: s.Money, XP: s.XP, Level: level, LevelPart: 1,
-		Weather: s.Weather, WeatherName: g.weather().Name,
-		Words: s.Words, WordsPerPay: g.cfg.Typing.WordsPerPayout,
-		KnownWords: g.cfg.Typing.KnownWords, KnownChance: g.cfg.Typing.KnownWordChance,
-		Today: s.Today, LevelsGained: level - s.Today.StartLevel,
+// View takes a snapshot of the game for the browser.
+func (game *Game) View() View {
+	state := game.State
+	level := game.Level()
+	view := View{
+		Phase: state.Phase, Day: state.Day, DayPart: min(1, state.Elapsed/game.cfg.DaySeconds),
+		// LevelPart starts full because at the top level there is no next one.
+		Money: state.Money, XP: state.XP, Level: level, LevelPart: 1,
+		Weather: state.Weather, WeatherName: game.weather().Name,
+		Words: state.Words, WordsPerPay: game.cfg.Typing.WordsPerPayout,
+		KnownWords: game.cfg.Typing.KnownWords, KnownChance: game.cfg.Typing.KnownWordChance,
+		Today: state.Today, LevelsGained: level - state.Today.StartLevel,
 	}
-	if level < g.cfg.Levels.Max {
-		from := g.xpFor(level)
-		v.LevelPart = part(s.XP-from, g.xpFor(level+1)-from)
+	if level < game.cfg.Levels.Max {
+		// Measure from the start of this level, so the bar empties at each level up.
+		levelStart := game.xpFor(level)
+		view.LevelPart = part(state.XP-levelStart, game.xpFor(level+1)-levelStart)
 	}
-	if s.Alert != nil {
-		a := *s.Alert // copied, so the view stays safe to use after unlocking
-		v.Alert = &a
+	if state.Alert != nil {
+		// Copied, because the view is sent after the lock is released. By then
+		// the game may already be changing the original.
+		alertCopy := *state.Alert
+		view.Alert = &alertCopy
 	}
-	for _, it := range g.cfg.Items {
-		v.Items = append(v.Items, ItemView{
-			ID: it.ID, Name: it.Name, Icon: it.Icon, Level: it.Level, Price: it.Price,
-			Owned: g.owns(it.ID), Broken: g.broken(it.ID), Locked: level < it.Level,
-			XPPart: part(s.XP, g.xpFor(it.Level)), PayPart: part(s.Money, it.Price),
+	for _, item := range game.cfg.Items {
+		view.Items = append(view.Items, ItemView{
+			ID: item.ID, Name: item.Name, Icon: item.Icon, Level: item.Level, Price: item.Price,
+			Owned: game.owns(item.ID), Broken: game.broken(item.ID), Locked: level < item.Level,
+			XPPart: part(state.XP, game.xpFor(item.Level)), PayPart: part(state.Money, item.Price),
 		})
 	}
-	return v
+	return view
 }
 
+// part is how much of need we have, from 0 to 1. The early return keeps bars from
+// overflowing, and also avoids dividing by zero when something is free.
 func part(have, need int) float64 {
 	if have >= need {
 		return 1

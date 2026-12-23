@@ -1,4 +1,7 @@
 // Package web serves the page and the API, and runs the game clock.
+//
+// The game runs here on the server, not in the browser, so every computer in the
+// house shows the same zoo.
 package web
 
 import (
@@ -15,131 +18,196 @@ import (
 	"github.com/GoobyFRS/BasicZooGame/internal/store"
 )
 
+// static holds the page's files. The go:embed line below is an instruction to the
+// compiler, not a normal comment: it packs them into the program, so the server
+// does not depend on finding them on disk.
+//
 //go:embed static
 var static embed.FS
 
 const (
-	tick      = 250 * time.Millisecond
+	// tick is how often the game moves forward. It is shorter than the
+	// browser's one-second refresh, so every refresh has something new.
+	tick = 250 * time.Millisecond
+	// saveEvery limits how much play a power cut can lose.
 	saveEvery = 10 * time.Second
+	// maxBodyBytes is far more than any real request needs. The limit stops a
+	// huge one from filling up memory.
+	maxBodyBytes = 1024
 )
 
+// Server connects browsers to one shared game.
 type Server struct {
-	mu    sync.Mutex // guards game and store
+	// mu guards game and store. The clock and every request run at the same
+	// time, and two of them changing the game at once would corrupt it.
+	mu    sync.Mutex
 	game  *game.Game
 	store *store.Store
 }
 
-func New(g *game.Game, s *store.Store) *Server { return &Server{game: g, store: s} }
+// New returns a Server that plays zoo and writes its progress to saves.
+func New(zoo *game.Game, saves *store.Store) *Server { return &Server{game: zoo, store: saves} }
 
 // Run advances the game until ctx ends, then saves one last time.
-func (s *Server) Run(ctx context.Context) {
-	t := time.NewTicker(tick)
-	defer t.Stop()
-	last, saved := time.Now(), time.Now()
+func (server *Server) Run(ctx context.Context) {
+	ticker := time.NewTicker(tick)
+	defer ticker.Stop()
+	lastTick, lastSave := time.Now(), time.Now()
 	for {
 		select {
 		case <-ctx.Done():
-			s.Save()
+			server.Save()
 			return
-		case now := <-t.C:
+		case now := <-ticker.C:
+			// Measure the real time that passed, because ticks can come late.
 			// Capped, so a computer waking from sleep does not skip ahead.
-			dt := min(now.Sub(last), time.Second)
-			last = now
-			s.mu.Lock()
-			before := s.game.State.Phase
-			s.game.Step(dt.Seconds())
-			if s.game.State.Phase != before || now.Sub(saved) >= saveEvery {
-				s.save()
-				saved = now
+			elapsed := min(now.Sub(lastTick), time.Second)
+			lastTick = now
+
+			server.mu.Lock()
+			phaseBefore := server.game.State.Phase
+			// Only logged: a refused step changes nothing, and the next one is
+			// a moment away.
+			if err := server.game.Step(elapsed.Seconds()); err != nil {
+				log.Printf("could not move the clock: %v", err)
 			}
-			s.mu.Unlock()
+			// The end of a day is a big moment, so save it without waiting.
+			if server.game.State.Phase != phaseBefore || now.Sub(lastSave) >= saveEvery {
+				server.saveLocked()
+				lastSave = now
+			}
+			server.mu.Unlock()
 		}
 	}
 }
 
-func (s *Server) Save() {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.save()
+// Save writes the game to disk now.
+func (server *Server) Save() {
+	server.mu.Lock()
+	defer server.mu.Unlock()
+	server.saveLocked()
 }
 
-func (s *Server) save() {
-	if err := s.store.Save(s.game.State); err != nil {
+// saveLocked does the saving for callers that already hold the lock. It has to be
+// separate from Save because locking twice would freeze the server forever.
+func (server *Server) saveLocked() {
+	// If a bug ever breaks the state, the last good save is worth more than the
+	// newest one, so leave the file alone.
+	if err := server.game.State.Check(); err != nil {
+		log.Printf("not saving, to protect the last good save: %v", err)
+		return
+	}
+	// Only logged, because she can keep playing and the next save may work.
+	if err := server.store.Save(server.game.State); err != nil {
 		log.Printf("could not save: %v", err)
 	}
 }
 
-func (s *Server) Handler() http.Handler {
+// Handler returns the routes for the page and the API.
+func (server *Server) Handler() http.Handler {
+	// The embedded files sit under "static/". Stepping into that folder lets the
+	// browser ask for /app.js instead of /static/app.js.
 	files, err := fs.Sub(static, "static")
 	if err != nil {
+		// Can only happen if the code above is wrong, so stop right away.
 		panic(err)
 	}
 	mux := http.NewServeMux()
 	mux.Handle("GET /", http.FileServerFS(files))
-	mux.HandleFunc("GET /api/state", func(w http.ResponseWriter, r *http.Request) {
-		s.reply(w, func() error { return nil })
-	})
-	mux.HandleFunc("POST /api/type", func(w http.ResponseWriter, r *http.Request) {
-		var in struct {
-			Words int `json:"words"`
-		}
-		if read(w, r, &in) {
-			s.reply(w, func() error { s.game.Type(in.Words); return nil })
-		}
-	})
-	mux.HandleFunc("POST /api/buy", func(w http.ResponseWriter, r *http.Request) {
-		var in struct {
-			ID string `json:"id"`
-		}
-		if read(w, r, &in) {
-			s.reply(w, func() error { return s.saveIf(s.game.Buy(in.ID)) })
-		}
-	})
-	mux.HandleFunc("POST /api/fix", func(w http.ResponseWriter, r *http.Request) {
-		var in struct {
-			AlertID int `json:"alert_id"`
-		}
-		if read(w, r, &in) {
-			s.reply(w, func() error { return s.game.Fix(in.AlertID) })
-		}
-	})
-	mux.HandleFunc("POST /api/next-day", func(w http.ResponseWriter, r *http.Request) {
-		s.reply(w, func() error { return s.saveIf(s.game.NextDay()) })
-	})
+	mux.HandleFunc("GET /api/state", server.handleState)
+	mux.HandleFunc("POST /api/type", server.handleType)
+	mux.HandleFunc("POST /api/buy", server.handleBuy)
+	mux.HandleFunc("POST /api/fix", server.handleFix)
+	mux.HandleFunc("POST /api/next-day", server.handleNextDay)
 
-	noCache := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "no-store")
-		mux.ServeHTTP(w, r)
+	// Without this, a browser could keep using old files after an update.
+	noCache := http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		writer.Header().Set("Cache-Control", "no-store")
+		mux.ServeHTTP(writer, request)
 	})
+	// There is no login, so this stops other websites open in the same browser
+	// from sending actions to the zoo.
 	return http.NewCrossOriginProtection().Handler(noCache)
 }
 
-func (s *Server) saveIf(err error) error {
+func (server *Server) handleState(writer http.ResponseWriter, request *http.Request) {
+	// Nothing to do: reply itself records the heartbeat and sends the state.
+	server.reply(writer, func() error { return nil })
+}
+
+func (server *Server) handleType(writer http.ResponseWriter, request *http.Request) {
+	var input struct {
+		Words int `json:"words"`
+	}
+	if !readJSON(writer, request, &input) {
+		return
+	}
+	server.reply(writer, func() error {
+		// The accepted count is not needed: the reply has the new total.
+		_ = server.game.Type(input.Words)
+		return nil
+	})
+}
+
+func (server *Server) handleBuy(writer http.ResponseWriter, request *http.Request) {
+	var input struct {
+		ID string `json:"id"`
+	}
+	if !readJSON(writer, request, &input) {
+		return
+	}
+	server.reply(writer, func() error { return server.saveIfOK(server.game.Buy(input.ID)) })
+}
+
+func (server *Server) handleFix(writer http.ResponseWriter, request *http.Request) {
+	var input struct {
+		AlertID int `json:"alert_id"`
+	}
+	if !readJSON(writer, request, &input) {
+		return
+	}
+	server.reply(writer, func() error { return server.game.Fix(input.AlertID) })
+}
+
+func (server *Server) handleNextDay(writer http.ResponseWriter, request *http.Request) {
+	server.reply(writer, func() error { return server.saveIfOK(server.game.NextDay()) })
+}
+
+// saveIfOK saves right after an important action, so a purchase is not lost to a
+// crash. It passes the error along so it can wrap the action in one line.
+// The caller must hold the lock.
+func (server *Server) saveIfOK(err error) error {
 	if err == nil {
-		s.save()
+		server.saveLocked()
 	}
 	return err
 }
 
 // reply runs an action and always answers with the current state, so the
-// client can correct itself. A refused action gets status 409.
-func (s *Server) reply(w http.ResponseWriter, action func() error) {
-	s.mu.Lock()
-	s.game.Heartbeat()
+// client can correct itself. A refused action gets status 409 (Conflict).
+func (server *Server) reply(writer http.ResponseWriter, action func() error) {
+	server.mu.Lock()
+	server.game.Heartbeat()
 	err := action()
-	view := s.game.View()
-	s.mu.Unlock()
+	view := server.game.View()
+	// Unlocked before sending, so one slow browser cannot hold up the game.
+	server.mu.Unlock()
 
-	w.Header().Set("Content-Type", "application/json")
+	writer.Header().Set("Content-Type", "application/json")
 	if err != nil {
-		w.WriteHeader(http.StatusConflict)
+		writer.WriteHeader(http.StatusConflict)
 	}
-	json.NewEncoder(w).Encode(view)
+	// Ignored on purpose: this fails when the browser has gone away, and then
+	// there is nobody left to tell. A visible page asks again every second anyway.
+	_ = json.NewEncoder(writer).Encode(view)
 }
 
-func read(w http.ResponseWriter, r *http.Request, into any) bool {
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024)).Decode(into); err != nil {
-		http.Error(w, "bad request", http.StatusBadRequest)
+// readJSON fills target from the request. When it returns false it has already
+// sent the error, so the caller must not write anything more.
+func readJSON(writer http.ResponseWriter, request *http.Request, target any) bool {
+	body := http.MaxBytesReader(writer, request.Body, maxBodyBytes)
+	if err := json.NewDecoder(body).Decode(target); err != nil {
+		http.Error(writer, "bad request", http.StatusBadRequest)
 		return false
 	}
 	return true

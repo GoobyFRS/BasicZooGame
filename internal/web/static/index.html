@@ -2,14 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <!-- Without this, tablets and phones draw a tiny, zoomed-out page. -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ZOO</title>
+  <!-- An empty icon stops the browser from asking the server for one that does not exist. -->
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- The one word she can read, so it is the biggest thing on the screen. -->
   <header id="sign">ZOO</header>
 
+  <!-- Labels with class "words" are for grown-ups. aria-hidden stops screen readers from
+       reading out pictures that only decorate. app.js fills in everything that is empty here. -->
   <main id="desktop">
     <section class="window" id="zoo-window">
       <h2 class="title"><span aria-hidden="true">🐾</span> <span class="words">My Zoo</span></h2>
@@ -31,6 +36,7 @@
     </section>
   </main>
 
+  <!-- tabindex="-1" keeps the Tab key from landing on a button, because the keyboard is only for typing. -->
   <footer id="taskbar">
     <button id="zoo-button" class="btn" tabindex="-1" aria-label="Wave to the animals">ZOO</button>
     <div class="well"><span class="icon" aria-hidden="true">💰</span><b id="money">0</b></div>
@@ -45,9 +51,11 @@
     </div>
   </footer>
 
+  <!-- Celebrations. They start hidden, and app.js shows each one for a moment. -->
   <div id="payout" class="party" aria-hidden="true" hidden><span class="paper">📄</span><span class="coin">💰</span><span class="coin">💰</span><span class="coin">💰</span></div>
   <div id="sticker" class="party" aria-hidden="true" hidden><span>🌟</span><b id="sticker-level"></b></div>
 
+  <!-- Dialogs. Each has at most one button, so there is never a wrong choice. -->
   <div class="cover" id="alert" hidden>
     <div class="window dialog" role="alertdialog" aria-labelledby="alert-text">
       <div class="title" aria-hidden="true">⚠️</div>
@@ -69,10 +77,12 @@
     </div>
   </div>
 
+  <!-- Shown when the server cannot be reached: a sleeping animal is kinder than an error message. -->
   <div class="cover" id="asleep" role="img" aria-label="The zoo is sleeping" hidden>
     <div class="huge" aria-hidden="true">🐼💤</div>
   </div>
 
+  <!-- Last, so that everything above already exists when the script looks for it. -->
   <script src="app.js"></script>
 </body>
 </html>

@@ -1,11 +1,15 @@
 /* Kept to CSS that 2017-era browsers understand: no flex gap, inset or aspect-ratio. */
+/* Count borders and padding as part of an element's width, so sizes add up as expected. */
 * { box-sizing: border-box; margin: 0; }
+/* Our own display rules would otherwise win over the hidden attribute and show hidden things. */
 [hidden] { display: none !important; }
+/* The game always fits the screen. Scrolling could move a button out of her sight. */
 html, body { height: 100%; overflow: hidden; }
 body {
   display: flex; flex-direction: column;
   background: #008080; color: #000;
   font: 18px Tahoma, Geneva, Verdana, sans-serif;
+  /* Dragging the mouse should not turn the screen blue with selected text. */
   user-select: none; -webkit-user-select: none;
 }
 
@@ -16,15 +20,20 @@ body {
 }
 
 /* 90s bevels */
+/* Light on the top and left, dark on the bottom and right: the eye reads that as raised. */
 .window, .btn, .card, .tile, #taskbar {
   background: #c0c0c0;
   border: 3px solid; border-color: #fff #404040 #404040 #fff;
 }
+/* At least 48px tall, because small hands need big targets. Manipulation turns off double-tap zoom. */
 .btn { font: inherit; min-width: 56px; min-height: 48px; padding: 0 12px; cursor: pointer; touch-action: manipulation; }
+/* Swapping the light and dark sides makes a pressed button look pushed in. */
 .btn:active, .card.ready:active, .tile:active { border-color: #404040 #fff #fff #404040; }
+/* The same trick again, so these areas look sunken into the window. */
 .well, .bar, #page { background: #fff; border: 2px solid; border-color: #808080 #fff #fff #808080; }
 .go { background: #33cc33; }
 
+/* min-width and min-height 0 let a window shrink. By default its content would push it off the screen. */
 .window { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 3px; }
 .title { flex: none; background: #000080; color: #fff; font-size: 18px; line-height: 28px; padding: 0 8px; }
 
@@ -44,17 +53,21 @@ body {
 .tile .face { font-size: 52px; line-height: 1.15; }
 .tile small { font-size: 13px; }
 .tile .warn { position: absolute; top: 2px; right: 4px; font-size: 26px; }
+/* The color change backs up the shaking, so a problem is easy to spot without reading. */
 .tile.broken { background: #ffcc66; }
 
 /* Word doc */
 #ruler {
   flex: none; height: 14px; margin: 4px 14px;
+  /* Draws the ruler marks without needing an image file. */
   background: repeating-linear-gradient(90deg, #404040 0, #404040 1px, #fff 1px, #fff 16px);
   border: 1px solid #808080;
 }
 #page { flex: 1; min-height: 0; margin: 0 14px; padding: 16px 22px; overflow: hidden; font-size: 22px; line-height: 1.5; }
 #page p { margin-bottom: 14px; }
+/* Words she can read stand out, so she can find them among the nonsense. */
 #page .known { font-size: 40px; line-height: 1; font-weight: bold; }
+/* steps(1) blinks on and off like an old computer. Slow enough not to be a harmful flash. */
 #caret { display: inline-block; width: 13px; height: 24px; background: #000; vertical-align: text-bottom; animation: blink 1.2s steps(1) infinite; }
 #payout-row { flex: none; display: flex; align-items: center; padding: 6px 14px; }
 #payout-row .bar { flex: 1; margin: 0 8px; }
@@ -76,8 +89,10 @@ body {
 .card .meter { display: flex; align-items: center; }
 .card .meter .bar { flex: 1; margin-left: 5px; height: 22px; }
 .card small { font-size: 14px; }
+/* Faded and with a padlock, because gray alone means nothing on a gray screen. */
 .card.locked .face { opacity: .35; }
 .card .lock { position: absolute; top: 4px; right: 8px; font-size: 32px; }
+/* Green and bouncing always means "you can click this", everywhere in the game. */
 .card.ready { background: #33cc33; cursor: pointer; animation: bounce 1.2s ease-in-out infinite; }
 
 /* Taskbar */
@@ -90,10 +105,13 @@ body {
 .well.wide .bar { flex: 1; }
 .icon { font-size: 30px; line-height: 1; }
 #taskbar .words { font-size: 14px; width: 66px; text-align: right; }
+/* Clips the sun, so it never slides over the clock beside it. */
 #sky { position: relative; width: 110px; height: 42px; margin-left: 8px; overflow: hidden; background: #99ccff; }
+/* The server answers once a second, so a one-second glide makes the sun move smoothly. */
 #sun { position: absolute; left: 0; top: 0; font-size: 20px; line-height: 22px; width: 24px; text-align: center; transition: transform 1s linear; }
 
 /* Dialogs */
+/* Covers the whole screen, so nothing behind a dialog can be clicked by accident. */
 .cover { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 10; display: flex; align-items: center; justify-content: center; }
 .dialog { width: 460px; text-align: center; }
 .dialog .title { font-size: 24px; line-height: 36px; }
@@ -102,9 +120,11 @@ body {
 .dialog .btn, #sun-button { width: 180px; height: 110px; font-size: 70px; line-height: 1; animation: bounce 1.2s ease-in-out infinite; }
 .huge { font-size: 130px; line-height: 1.4; }
 .hearts { font-size: 50px; padding-bottom: 24px; }
+/* Above everything else, because nothing works while the server is away. */
 #asleep { background: #003355; z-index: 30; }
 
 #report { background: #008080; }
+/* Green stripes and dotted edges look like old printer paper with punched holes. */
 .paper-sheet {
   width: 820px; max-width: 96vw; padding: 12px 40px; text-align: center;
   background: repeating-linear-gradient(#fff 0, #fff 34px, #d5f0d5 34px, #d5f0d5 68px);
@@ -118,6 +138,7 @@ body {
 .row b { display: block; font-size: 30px; min-height: 36px; }
 .row small { font-size: 14px; }
 #sun-button { margin-top: 10px; }
+/* visibility keeps the empty space, so the page does not jump when the button appears. */
 #sun-button.wait { visibility: hidden; }
 
 /* Celebrations: never in the way of the mouse */
@@ -131,6 +152,7 @@ body {
 #sticker { left: 50%; top: 45%; width: 260px; height: 260px; margin: -130px 0 0 -130px; text-align: center; font-size: 220px; line-height: 260px; animation: land 4s both; }
 #sticker b { position: absolute; left: 0; right: 0; top: 0; font-size: 70px; }
 
+/* Only transform and opacity are animated: old computers can do those smoothly. */
 .hop { animation: hop .5s ease-in-out 3; }
 .shake { animation: shake .8s ease-in-out infinite; }
 
@@ -144,6 +166,7 @@ body {
 @keyframes coin3 { 0% { transform: translate(0, -100px); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(140px, 60px); opacity: 0; } }
 @keyframes land { 0% { transform: scale(3) rotate(-30deg); opacity: 0; } 15%, 85% { transform: scale(1) rotate(-8deg); opacity: 1; } 100% { transform: scale(1) rotate(-8deg); opacity: 0; } }
 
+/* Short screens, such as a small laptop with browser bars showing, need smaller pictures to fit. */
 @media (max-height: 640px) {
   .tile .face { font-size: 42px; }
   .card .face { font-size: 44px; }

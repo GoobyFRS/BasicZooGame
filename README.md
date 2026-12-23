@@ -207,6 +207,30 @@ data/save.json          created at runtime, in .gitignore
 
 The server checks every action. Repeated clicks must not buy twice or skip a day.
 
+## Code safety: NASA's Power of 10
+
+The code follows Gerard Holzmann's "Power of 10" rules from NASA's Jet Propulsion Laboratory. They were written for C on spacecraft, so some are adapted to Go and JavaScript. `go test ./...` enforces the ones marked **tested** in the Go code.
+
+| # | Rule | Here |
+|---|---|---|
+| 1 | Simple control flow, no `goto` or recursion | Followed. `goto` and functions calling themselves are **tested**. |
+| 2 | Every loop has a fixed limit | Followed. Lists from the config are capped at 100 entries. The game clock in `Server.Run` runs until shutdown, which the rule allows. Endless `for` loops are **tested**. |
+| 3 | No new memory after startup | Not possible: Go and JavaScript manage memory themselves. Instead, growth is limited: request size, words on the page, and list lengths. |
+| 4 | Functions fit on one page, 60 lines | Followed, **tested**. The one function wrapped around `app.js` is a private scope, not logic. |
+| 5 | About two assertions per function | Partly. Checks sit where bad data can enter: config, saves, requests, time steps and server answers. They recover instead of crashing, and a broken state is never saved. Tiny functions have none. |
+| 6 | Smallest possible scope for data | Followed. |
+| 7 | Check inputs and every returned error | Followed. An error ignored on purpose is written as `_ =` with a comment saying why. |
+| 8 | Minimal preprocessor | Go has none. The only compiler instruction is `go:embed`. |
+| 9 | Limited pointers, no function pointers | Partly. Pointers are one level deep, but web handlers, timers and clicks need function values. |
+| 10 | All warnings on, checked constantly | Run the commands below before every commit. They must print no warnings. |
+
+```
+gofmt -l .
+go vet ./...
+go run honnef.co/go/tools/cmd/staticcheck@latest ./...
+go test -race ./...
+```
+
 ## Look: mid-90s office computer
 
 The game looks like a Windows 95-era desktop in an old office. She is the boss, and this is her work computer.
