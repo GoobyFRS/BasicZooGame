@@ -10,7 +10,7 @@
     "money": 25,
     "xp": 10,
     "max_words_per_second": 40,
-    "known_words": ["Zoo"],
+    "known_words": ["Zoo", "Dog", "Cat", "Egg", "Rabbit", "Frog"],
     "known_word_chance": 0.05
   },
   "levels": { "max": 100, "base_xp": 50, "xp_step": 10 },
